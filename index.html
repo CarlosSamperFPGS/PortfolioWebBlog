@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carlos Samper | Blog Personal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['Space Grotesk', 'monospace'],
+                    },
+                    colors: {
+                        dark: '#030303',
+                        neon: '#00f0ff',
+                        purple: '#7000ff',
+                    },
+                    animation: {
+                        'spin-slow': 'spin 15s linear infinite',
+                        'marquee': 'marquee 25s linear infinite',
+                        'blob': 'blob 7s infinite',
+                    },
+                    keyframes: {
+                        marquee: {
+                            '0%': { transform: 'translateX(0%)' },
+                            '100%': { transform: 'translateX(-100%)' },
+                        },
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base & Scrollbar */
+        body {
+            background-color: #030303;
+            color: #ffffff;
+            overflow-x: hidden;
+            cursor: none; /* Ocultamos el cursor original para usar el custom en desktop */
+        }
+        @media (max-width: 768px) {
+            body { cursor: auto; } /* Restaurar cursor nativo en móviles */
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #030303; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00f0ff; }
+
+        /* Custom Cursor - Optimizados para GPU (0 lag) */
+        .cursor-dot {
+            width: 8px; height: 8px;
+            background-color: #00f0ff;
+            position: fixed; top: 0; left: 0;
+            border-radius: 50%; z-index: 9999;
+            pointer-events: none;
+            /* Solo animamos cambios de tamaño/color, el movimiento lo hace JS sin transición CSS para evitar lag */
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+        .cursor-outline {
+            width: 40px; height: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            position: fixed; top: 0; left: 0;
+            border-radius: 50%; z-index: 9998;
+            pointer-events: none;
+            transition: width 0.2s, height 0.2s, border-color 0.2s, background-color 0.2s;
+        }
+
+        /* Hover states para el cursor */
+        body.hovering .cursor-dot {
+            width: 0; height: 0;
+        }
+        body.hovering .cursor-outline {
+            width: 60px; height: 60px;
+            background-color: rgba(0, 240, 255, 0.1);
+            border-color: #00f0ff;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Utilidades de Diseño Avanzado */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .text-gradient {
+            background: linear-gradient(to right, #00f0ff, #7000ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        /* Grid Background */
+        .bg-grid {
+            background-image: linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            mask-image: radial-gradient(circle at center, black, transparent 80%);
+            -webkit-mask-image: radial-gradient(circle at center, black, transparent 80%);
+        }
+
+        /* Scroll Animations Complejas */
+        .gsap-reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .gsap-reveal.in-view {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Hover Spotlight Cards */
+        .spotlight-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .spotlight-card::before {
+            content: "";
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.04), transparent 40%);
+            z-index: 1; opacity: 0; transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        .spotlight-card:hover::before { opacity: 1; }
+    </style>
+</head>
+<body class="antialiased selection:bg-neon selection:text-black">
+
+    <div class="cursor-dot hidden md:block"></div>
+    <div class="cursor-outline hidden md:block"></div>
+
+    <div class="fixed inset-0 z-[-1] bg-dark">
+        <div class="absolute inset-0 bg-grid"></div>
+        <div class="absolute top-[-10%] left-[-10%] w-64 md:w-96 h-64 md:h-96 bg-purple/20 rounded-full mix-blend-screen filter blur-[80px] md:blur-[100px] animate-blob"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-64 md:w-96 h-64 md:h-96 bg-neon/10 rounded-full mix-blend-screen filter blur-[80px] md:blur-[100px] animate-blob animation-delay-2000"></div>
+    </div>
+
+    <!-- Nav actualizada (Sin Sobre Mí) -->
+    <nav class="fixed w-full top-0 z-50 glass border-b border-white/5">
+        <div class="w-full max-w-[1600px] mx-auto px-6 md:px-12 py-4 md:py-5 flex justify-between items-center">
+            <a href="#" class="text-xl md:text-2xl font-mono font-bold tracking-tighter hoverable relative group">
+                C.SAMPER<span class="text-neon">_</span>
+                <span class="absolute -bottom-1 left-0 w-0 h-[2px] bg-neon transition-all group-hover:w-full"></span>
+            </a>
+            <div class="space-x-8 text-xs md:text-sm font-mono tracking-widest uppercase hidden md:flex">
+                <a href="#article" class="hoverable hover:text-neon transition-colors">Lectura</a>
+                <a href="#contact" class="hoverable px-4 py-2 border border-white/20 rounded-full hover:border-neon hover:text-neon transition-all">Debatir</a>
+            </div>
+            <button class="md:hidden text-white hover:text-neon focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+    </nav>
+
+    <header class="min-h-[80vh] flex items-center justify-center relative pt-24 pb-12 overflow-hidden">
+        <div class="w-full max-w-[1200px] mx-auto px-6 md:px-12 relative z-10 text-center">
+            <div class="gsap-reveal">
+                <p class="font-mono text-neon mb-4 md:mb-6 tracking-[0.2em] text-xs md:text-sm uppercase">Reflexiones Digitales</p>
+                <h1 class="text-5xl sm:text-6xl md:text-8xl lg:text-[8rem] font-bold tracking-tighter leading-[0.9] mb-6">
+                    LA PRISIÓN DE<br>
+                    <span class="text-gradient font-serif italic">CRISTAL.</span>
+                </h1>
+                <p class="text-base sm:text-lg md:text-xl text-gray-400 max-w-2xl mx-auto font-light leading-relaxed mb-10 md:mb-12 px-4">
+                    Una mirada crítica sobre cómo el uso excesivo de los smartphones está reprogramando la atención, la ansiedad y el futuro de nuestra juventud.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                    <a href="#article" class="hoverable w-full sm:w-auto group relative px-8 py-4 bg-white text-black font-semibold rounded-full overflow-hidden text-sm md:text-base">
+                        <span class="relative z-10">Comenzar lectura</span>
+                        <div class="absolute inset-0 h-full w-0 bg-neon transition-all duration-300 ease-out group-hover:w-full z-0"></div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="py-6 md:py-8 border-y border-white/10 bg-black/50 backdrop-blur-sm overflow-hidden flex whitespace-nowrap relative">
+        <div class="absolute left-0 top-0 w-16 md:w-32 h-full bg-gradient-to-r from-dark to-transparent z-10"></div>
+        <div class="absolute right-0 top-0 w-16 md:w-32 h-full bg-gradient-to-l from-dark to-transparent z-10"></div>
+        
+        <div class="animate-marquee flex space-x-12 md:space-x-16 items-center text-xl md:text-4xl font-mono font-bold text-transparent" style="-webkit-text-stroke: 1px rgba(255,255,255,0.3);">
+            <span>SALUD MENTAL</span> <span>✦</span>
+            <span>DOPAMINA SINTÉTICA</span> <span>✦</span>
+            <span>DESCONEXIÓN</span> <span>✦</span>
+            <span>HIPERCONEXIÓN</span> <span>✦</span>
+            <span>ANSIEDAD DIGITAL</span> <span>✦</span>
+            <span>SALUD MENTAL</span> <span>✦</span>
+            <span>DOPAMINA SINTÉTICA</span> <span>✦</span>
+            <span>DESCONEXIÓN</span> <span>✦</span>
+            <span>HIPERCONEXIÓN</span> <span>✦</span>
+            <span>ANSIEDAD DIGITAL</span> <span>✦</span>
+        </div>
+    </div>
+
+    <!-- SECCIÓN DEL ARTÍCULO: Más ancha para llenar la pantalla -->
+    <section id="article" class="py-20 md:py-32 relative z-10">
+        <!-- Contenedor expandido a max-w-[1200px] -->
+        <div class="w-full max-w-[1200px] mx-auto px-4 sm:px-6 md:px-12">
+            
+            <article class="spotlight-card glass p-6 sm:p-10 md:p-16 rounded-[1.5rem] md:rounded-[2rem] gsap-reveal text-gray-300 shadow-2xl">
+                <!-- Imagen gigante ocupando todo el ancho de la tarjeta -->
+                <div class="w-full h-64 sm:h-80 md:h-[500px] rounded-[1rem] overflow-hidden mb-10 md:mb-16 relative">
+                    <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&q=80&w=1600" alt="Jóvenes en móviles" class="w-full h-full object-cover filter grayscale hover:grayscale-0 transition-all duration-700">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                </div>
+
+                <!-- Textos centrados en una columna amigable para la lectura -->
+                <div class="max-w-4xl mx-auto">
+                    <div class="flex items-center space-x-4 mb-10">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-neon to-purple p-[2px]">
+                            <div class="w-full h-full bg-dark rounded-full flex items-center justify-center font-mono font-bold text-sm">CS</div>
+                        </div>
+                        <div>
+                            <p class="text-white font-semibold text-lg">Carlos J Samper</p>
+                            <p class="text-sm font-mono text-neon">12 de Junio, 2025 • 6 min de lectura</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-8 md:space-y-10 text-lg md:text-xl leading-relaxed md:leading-loose font-light">
+                        <p class="text-2xl md:text-3xl font-medium text-white leading-snug">
+                            Nos asomamos a los patios de los institutos, a las cafeterías universitarias e incluso a las reuniones familiares y el paisaje es perturbadoramente idéntico: rostros iluminados por una luz azulada, cuellos flexionados y un silencio sepulcral roto solo por el rápido tecleo de los pulgares.
+                        </p>
+
+                        <p>
+                            La juventud de hoy ha crecido con el mundo entero en el bolsillo. A primera vista, es un milagro tecnológico, pero bajo la superficie, estamos presenciando un experimento sociológico a escala global con consecuencias devastadoras. No estamos hablando de una simple "distracción"; estamos hablando de una alteración profunda en la arquitectura de sus cerebros y en su forma de relacionarse con la realidad.
+                        </p>
+
+                        <h2 class="text-3xl md:text-4xl font-bold text-white mt-16 mb-8 tracking-tight">El Bucle de la Dopamina Infinita</h2>
+                        
+                        <p>
+                            Las aplicaciones que consumen la mayor parte del tiempo de los adolescentes no están diseñadas para ser útiles, están diseñadas para ser adictivas. El *scroll* infinito, los *likes*, las notificaciones rojas... todo es una máquina tragaperras psicológica diseñada en Silicon Valley para secuestrar el sistema de recompensa del cerebro. Cada nueva interacción libera un micro-chute de dopamina.
+                        </p>
+
+                        <blockquote class="pl-8 border-l-4 border-neon my-14 py-4 relative">
+                            <div class="absolute -left-4 top-2 w-8 h-8 bg-neon/20 rounded-full filter blur-md"></div>
+                            <p class="text-2xl md:text-3xl font-serif italic text-gray-200">
+                                "Estamos criando a una generación que se siente abrumadoramente conectada en la red, pero profundamente sola y aislada en la vida real."
+                            </p>
+                        </blockquote>
+
+                        <p>
+                            Esta sobreestimulación constante tiene un precio. Cuando el cerebro se acostumbra a niveles tan altos de dopamina por esfuerzo cero, la vida real —leer un libro, mantener una conversación profunda, estudiar— resulta insoportablemente lenta y aburrida. Las tasas de TDAH (Trastorno por Déficit de Atención) diagnosticado se han disparado, y no es casualidad.
+                        </p>
+
+                        <h2 class="text-3xl md:text-4xl font-bold text-white mt-16 mb-8 tracking-tight">El Espejismo Social y la Ansiedad</h2>
+
+                        <p>
+                            A esto se suma la tiranía de la comparación. Las redes sociales son un escaparate de vidas perfectas, cuerpos filtrados y éxitos constantes. Para un cerebro adolescente, aún en fase de formación y extremadamente sensible a la validación grupal, este escaparate es veneno puro.
+                        </p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 my-14">
+                            <div class="bg-white/5 p-8 rounded-2xl border border-white/10 hover:border-neon/50 transition-colors">
+                                <h4 class="text-neon font-mono mb-4 text-xl">Salud Mental</h4>
+                                <p class="text-base text-gray-400">Aumento de hasta un 60% en síntomas de ansiedad y depresión severa en menores de 25 años desde la popularización masiva del smartphone.</p>
+                            </div>
+                            <div class="bg-white/5 p-8 rounded-2xl border border-white/10 hover:border-purple/50 transition-colors">
+                                <h4 class="text-purple font-mono mb-4 text-xl">Desarrollo Social</h4>
+                                <p class="text-base text-gray-400">Pérdida de habilidades de comunicación no verbal y aumento del miedo irracional a las interacciones cara a cara o llamadas telefónicas.</p>
+                            </div>
+                        </div>
+
+                        <p>
+                            El temor a perderse algo (FOMO) los mantiene atados a la pantalla, revisando sus perfiles compulsivamente, temiendo quedar fuera de la conversación digital. Paradójicamente, esta necesidad de conexión constante es la que genera la mayor tasa de soledad no deseada jamás registrada en una generación tan joven.
+                        </p>
+
+                        <h2 class="text-3xl md:text-4xl font-bold text-white mt-16 mb-8 tracking-tight">Apagar la Pantalla, Encender la Vida</h2>
+
+                        <p>
+                            La solución no pasa por demonizar la tecnología, sino por recuperar el control. Necesitamos fomentar un *dietario digital*. Crear zonas libres de teléfonos en los hogares, retrasar la edad de entrega del primer smartphone y, sobre todo, educar en el uso consciente de estas herramientas.
+                        </p>
+
+                        <p>
+                            Es imperativo enseñar a las nuevas generaciones que la verdadera vida no ocurre detrás de un cristal protector. Ocurre ahí fuera, en las miradas, en los silencios incómodos, en el aburrimiento creativo y en las experiencias reales que no pueden medirse con un "Me gusta".
+                        </p>
+                    </div>
+                </div>
+            </article>
+            
+        </div>
+    </section>
+
+    <footer id="contact" class="py-20 md:py-32 relative overflow-hidden border-t border-white/10">
+        <div class="w-full max-w-[1200px] mx-auto px-6 md:px-12 relative z-10 gsap-reveal">
+            
+            <div class="text-center mb-20 md:mb-32">
+                <p class="font-mono text-gray-500 mb-4 text-sm">COMPARTIR IDEAS & DEBATE</p>
+                <a href="mailto:carlos@ejemplo.com" class="hoverable text-4xl sm:text-6xl md:text-8xl font-bold tracking-tighter text-white hover:text-neon transition-colors duration-500 block break-words">
+                    HABLEMOS.
+                </a>
+            </div>
+            
+            <div class="flex flex-col md:flex-row justify-between items-center md:items-end gap-10 text-center md:text-left">
+                <div class="space-y-2">
+                    <p class="text-gray-500 font-mono text-xs md:text-sm uppercase">Escrito e ideado por</p>
+                    <div>
+                        <span class="text-3xl md:text-4xl font-bold tracking-widest uppercase bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-500">CARLOS J</span>
+                        <span class="block text-neon font-mono mt-1">Samper.</span>
+                    </div>
+                </div>
+
+                <div class="flex gap-4">
+                    <a href="#" class="hoverable w-10 h-10 md:w-12 md:h-12 rounded-full border border-white/20 flex items-center justify-center hover:bg-white hover:text-black transition-all text-sm">
+                        MD
+                    </a>
+                    <a href="#" class="hoverable w-10 h-10 md:w-12 md:h-12 rounded-full border border-white/20 flex items-center justify-center hover:bg-neon hover:border-neon hover:text-black transition-all text-sm">
+                        IN
+                    </a>
+                    <a href="#" class="hoverable w-10 h-10 md:w-12 md:h-12 rounded-full border border-white/20 flex items-center justify-center hover:bg-purple hover:border-purple hover:text-white transition-all text-sm">
+                        X
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 1. Custom Cursor Logic (Ahora acelerado por GPU sin lag)
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const hoverables = document.querySelectorAll('.hoverable');
+
+        if (window.matchMedia("(pointer: fine)").matches) {
+            
+            // Forzar renderizado inicial en GPU
+            cursorDot.style.transform = `translate3d(-50%, -50%, 0)`;
+            cursorOutline.style.transform = `translate3d(-50%, -50%, 0)`;
+
+            window.addEventListener('mousemove', (e) => {
+                const posX = e.clientX;
+                const posY = e.clientY;
+
+                // Actualización instantánea usando translate3d (Hardware Acceleration) = Latencia cero
+                cursorDot.style.transform = `translate3d(${posX}px, ${posY}px, 0) translate(-50%, -50%)`;
+                
+                // Efecto de inercia en el contorno con Waapi
+                cursorOutline.animate({
+                    transform: `translate3d(${posX}px, ${posY}px, 0) translate(-50%, -50%)`
+                }, { duration: 500, fill: "forwards" });
+            });
+
+            // Expandir cursor al pasar sobre enlaces/botones
+            hoverables.forEach(link => {
+                link.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+                link.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+            });
+        }
+
+        // 2. Spotlight Hover Effect
+        document.querySelectorAll('.spotlight-card').forEach(card => {
+            if (window.innerWidth > 768) {
+                card.addEventListener('mousemove', e => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+                });
+            }
+        });
+
+        // 3. Complejas animaciones de Scroll
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('in-view');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.gsap-reveal').forEach((el) => {
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>
